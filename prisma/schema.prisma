@@ -1,0 +1,170 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Categoria {
+  id          String     @id @default(cuid())
+  nombre      String     @unique
+  descripcion String?
+  activo      Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  productos   Producto[]
+}
+
+model Proveedor {
+  id        String     @id @default(cuid())
+  nombre    String
+  telefono  String?
+  email     String?
+  direccion String?
+  activo    Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  productos Producto[]
+}
+
+model Producto {
+  id            String          @id @default(cuid())
+  sku           String          @unique
+  nombre        String
+  descripcion   String?
+  metros        Float           @default(0)
+  metrosMinimos Float           @default(5)
+  precioVenta   Float
+  precioCompra  Float?
+  activo        Boolean         @default(true)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  categoriaId   String?
+  categoria     Categoria?      @relation(fields: [categoriaId], references: [id])
+  proveedorId   String?
+  proveedor     Proveedor?      @relation(fields: [proveedorId], references: [id])
+  variantes     Variante[]
+  detalleVenta  DetalleVenta[]
+
+  @@index([sku])
+  @@index([nombre])
+}
+
+model Variante {
+  id          String         @id @default(cuid())
+  productoId  String
+  producto    Producto       @relation(fields: [productoId], references: [id], onDelete: Cascade)
+  color       String?
+  diseno      String?
+  stock       Float          @default(0)
+  activo      Boolean        @default(true)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  detalleVenta DetalleVenta[]
+
+  @@index([productoId])
+}
+
+model Cliente {
+  id        String   @id @default(cuid())
+  nombre    String
+  telefono  String?
+  email     String?
+  direccion String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ventas    Venta[]
+}
+
+model Venta {
+  id              String          @id @default(cuid())
+  folio           String          @unique
+  subtotal        Float
+  descuento       Float           @default(0)
+  total           Float
+  metodoPago      MetodoPago
+  efectivoRecibido Float?
+  cambio          Float?
+  estado          EstadoVenta     @default(CONFIRMADA)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  clienteId       String?
+  cliente         Cliente?        @relation(fields: [clienteId], references: [id])
+  detalles        DetalleVenta[]
+
+  @@index([folio])
+  @@index([createdAt])
+}
+
+model DetalleVenta {
+  id            String   @id @default(cuid())
+  cantidad      Float
+  metros        Float
+  precioUnitario Float
+  descuento     Float    @default(0)
+  subtotal      Float
+  createdAt     DateTime @default(now())
+  ventaId       String
+  venta         Venta    @relation(fields: [ventaId], references: [id], onDelete: Cascade)
+  productoId    String
+  producto      Producto @relation(fields: [productoId], references: [id])
+  varianteId    String?
+  variante      Variante? @relation(fields: [varianteId], references: [id])
+
+  @@index([ventaId])
+}
+
+enum MetodoPago {
+  EFECTIVO
+  TARJETA
+  TRANSFERENCIA
+  MIXTO
+}
+
+enum EstadoVenta {
+  PENDIENTE
+  CONFIRMADA
+  CANCELADA
+  DEVUELTA
+}
+
+model Alerta {
+  id        String       @id @default(cuid())
+  tipo      TipoAlerta
+  mensaje   String
+  leida     Boolean      @default(false)
+  datos     Json?
+  createdAt DateTime     @default(now())
+
+  @@index([tipo])
+  @@index([leida])
+}
+
+enum TipoAlerta {
+  STOCK_BAJO
+  PRODUCTO_SIN_STOCK
+  PRECIO_MENOR_COSTO
+  VENTA_MAYOR
+  RECORDATORIO
+}
+
+model Usuario {
+  id           String    @id @default(cuid())
+  nombre       String
+  email        String    @unique
+  password     String
+  rol          Rol       @default(VENDEDOR)
+  activo       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  ultimaConexion DateTime?
+}
+
+enum Rol {
+  ADMIN
+  GERENTE
+  VENDEDOR
+  CAJERO
+}
